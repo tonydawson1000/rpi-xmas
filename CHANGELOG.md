@@ -5,5 +5,6 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **fix(systemd):** run the services from whichever folder the repo is cloned in
 - **feat(common):** set up the python project, rudolph twinkle and pi deploy flow
 - **chore(repo):** set up the git workflow and repository layout
