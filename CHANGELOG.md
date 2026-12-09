@@ -5,4 +5,5 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(common):** set up the python project, rudolph twinkle and pi deploy flow
 - **chore(repo):** set up the git workflow and repository layout
