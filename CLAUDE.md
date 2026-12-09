@@ -13,6 +13,7 @@ a web remote. The Pis only `git pull` `main`.
   and commit `CHANGELOG.md`. Use the `conventional-pr` skill.
 - The repo is public: never commit secrets, Wi-Fi details, tokens, emails or internal IPs.
 - Pin every version (Python packages via the lockfile, pre-commit hooks, Actions by SHA).
+- Python 3.13, uv, gpiozero 2 on the lgpio backend (apt `python3-lgpio`). Tests must run without hardware (gpiozero `MockFactory`).
 
 ## Commands
 
@@ -20,6 +21,8 @@ a web remote. The Pis only `git pull` `main`.
 make help          # all targets
 make hooks         # once after cloning
 make lint          # every pre-commit hook on all files
+make test          # pytest on mock GPIO pins
+make deploy        # on a Pi: pull, sync, restart its service
 make changelog TITLE="<pr title>"
 make git-host-settings   # read-only; APPLY=1 applies description, topics and main protection
 ```
