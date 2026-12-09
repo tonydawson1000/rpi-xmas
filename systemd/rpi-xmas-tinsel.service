@@ -1,12 +1,13 @@
-# User service: installed by `make install` with `systemctl --user link` (lingering keeps it running after logout).
+# User service template: `make install` writes it to ~/.config/systemd/user/ with @REPO@ set to this clone's
+# folder (lingering keeps it running after logout).
 [Unit]
 Description=rpi-xmas: tinsel tree
 
 [Service]
 Type=simple
-WorkingDirectory=%h/rpi-xmas
-EnvironmentFile=-%h/rpi-xmas/.env
-ExecStart=%h/rpi-xmas/.venv/bin/tinsel
+WorkingDirectory=@REPO@
+EnvironmentFile=-@REPO@/.env
+ExecStart=@REPO@/.venv/bin/tinsel
 Restart=on-failure
 RestartSec=5
 
