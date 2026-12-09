@@ -14,7 +14,7 @@ The code is a fresh start with current libraries. The old 2017 `xmas-tree` repos
 ```text
 src/rpi_xmas/common/    shared code (settings from .env)
 src/rpi_xmas/rudolph/   red tree: gpiozero LEDBoard on GPIO2 + GPIO4-27
-src/rpi_xmas/tinsel/    RGB tree (driver to come)
+src/rpi_xmas/tinsel/    RGB tree: 25 APA102 LEDs on software SPI (GPIO12 data, GPIO25 clock), calm colour twinkle
 systemd/                one user service per Pi
 tests/                  run on gpiozero mock pins, no hardware needed
 ```
@@ -32,6 +32,8 @@ make deploy                # after each merge: git pull, sync dependencies, rest
 make status                # service status and recent logs
 make led-test              # rudolph: light each LED in turn to find a dead one
 ```
+
+The RGB tree is very bright: on `tinsel`, `XMAS_BRIGHTNESS=0.1` to `0.2` in `.env` is plenty for a desk.
 
 `lgpio` comes from apt because PyPI has no Python 3.13 wheel for the Pi; the venv can see system packages for that.
 
