@@ -55,4 +55,5 @@ deploy: ## Pi: pull main, sync dependencies, restart this host's service
 
 status: ## Pi: show this host's service status and recent logs
 	@systemctl --user status $(SERVICE) --no-pager || true
-	@journalctl --user -u $(SERVICE) -n 20 --no-pager
+	@# --user-unit reads the system journal (Pi OS keeps it volatile, so there is no per-user journal file).
+	@journalctl --user-unit $(SERVICE) -n 20 --no-pager
