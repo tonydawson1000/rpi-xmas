@@ -30,6 +30,7 @@ cp .env.example .env       # once: then adjust brightness and speed
 make install               # once: install and start this Pi's service (picked by hostname)
 make deploy                # after each merge: git pull, sync dependencies, restart
 make status                # service status and recent logs
+make led-test              # rudolph: light each LED in turn to find a dead one
 ```
 
 `lgpio` comes from apt because PyPI has no Python 3.13 wheel for the Pi; the venv can see system packages for that.

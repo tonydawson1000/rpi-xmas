@@ -1,7 +1,7 @@
 # rpi-xmas: single entry point. Run `make help` for targets.
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install unit deploy status
+.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install unit deploy status led-test
 
 HOST ?= $(shell hostname)
 SERVICE := rpi-xmas-$(HOST).service
@@ -57,3 +57,11 @@ status: ## Pi: show this host's service status and recent logs
 	@systemctl --user status $(SERVICE) --no-pager || true
 	@# --user-unit reads the system journal (Pi OS keeps it volatile, so there is no per-user journal file).
 	@journalctl --user-unit $(SERVICE) -n 20 --no-pager
+
+led-test: ## Pi (rudolph): light each LED in turn to find dead ones (pauses the service meanwhile)
+	@test "$(HOST)" = rudolph || { echo "led-test is for rudolph (set HOST=rudolph to force)" >&2; exit 1; }
+	@active=$$(systemctl --user is-active $(SERVICE) 2>/dev/null); \
+	if [ "$$active" = active ]; then systemctl --user stop $(SERVICE); fi; \
+	.venv/bin/rudolph-led-test; rc=$$?; \
+	if [ "$$active" = active ]; then systemctl --user start $(SERVICE); fi; \
+	exit $$rc
