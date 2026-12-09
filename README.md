@@ -21,12 +21,13 @@ tests/                  run on gpiozero mock pins, no hardware needed
 
 ## On each Pi
 
-Needs [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`). In `~/rpi-xmas`:
+Needs [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`, then `source ~/.local/bin/env`).
+Run these in your clone (any folder works):
 
 ```bash
 make setup                 # once: python3-lgpio from apt, .venv, dependencies, lingering services
 cp .env.example .env       # once: then adjust brightness and speed
-make install               # once: link and start this Pi's service (picked by hostname)
+make install               # once: install and start this Pi's service (picked by hostname)
 make deploy                # after each merge: git pull, sync dependencies, restart
 make status                # service status and recent logs
 ```

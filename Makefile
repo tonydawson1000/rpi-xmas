@@ -1,10 +1,11 @@
 # rpi-xmas: single entry point. Run `make help` for targets.
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install deploy status
+.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install unit deploy status
 
 HOST ?= $(shell hostname)
 SERVICE := rpi-xmas-$(HOST).service
+UNIT_DIR := $(HOME)/.config/systemd/user
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make <target>\n\n"} \
@@ -31,19 +32,25 @@ git-host-settings: ## Show GitHub description, merge settings + main protection 
 # --- On the Pis -------------------------------------------------------------------------------------
 
 setup: ## Pi, once: system packages, venv (sees apt's lgpio), dependencies, lingering user services
+	@command -v uv >/dev/null || { echo "uv not found: curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env" >&2; exit 1; }
 	sudo apt-get install -y python3-lgpio
 	uv venv --system-site-packages --python /usr/bin/python3 --allow-existing
 	uv sync --frozen --no-dev
 	sudo loginctl enable-linger "$$USER"
 
-install: ## Pi, once: link and start this host's service (HOST defaults to the hostname)
-	systemctl --user link "$(CURDIR)/systemd/$(SERVICE)"
+install: unit ## Pi, once: install and start this host's service (HOST defaults to the hostname)
 	systemctl --user enable --now $(SERVICE)
+
+unit: ## Pi: write this host's service to ~/.config/systemd/user, pointing at this clone
+	@test -f "systemd/$(SERVICE)" || { echo "No systemd/$(SERVICE): set HOST=rudolph or HOST=tinsel" >&2; exit 1; }
+	mkdir -p "$(UNIT_DIR)"
+	sed 's|@REPO@|$(CURDIR)|g' "systemd/$(SERVICE)" > "$(UNIT_DIR)/$(SERVICE)"
+	systemctl --user daemon-reload
 
 deploy: ## Pi: pull main, sync dependencies, restart this host's service
 	git pull --ff-only
 	uv sync --frozen --no-dev
-	systemctl --user daemon-reload
+	$(MAKE) unit
 	systemctl --user restart $(SERVICE)
 
 status: ## Pi: show this host's service status and recent logs
