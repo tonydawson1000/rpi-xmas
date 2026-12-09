@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make help)",
+      "Bash(make lint)",
+      "Bash(make changelog:*)",
+      "Bash(make changelog-check:*)",
+      "Bash(scripts/changelog.sh:*)",
+      "Bash(make git-host-settings)",
+      "Bash(scripts/git-host-settings.sh)",
+      "Bash(pre-commit run:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git switch -c:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git commit:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(APPLY=1 scripts/git-host-settings.sh:*)",
+      "Bash(APPLY=1 make git-host-settings:*)",
+      "Bash(gh api -X:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)",
+      "Bash(git commit --no-gpg-sign:*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}
