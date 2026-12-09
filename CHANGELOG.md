@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(rudolph):** add an interactive led test
 - **fix(scripts):** show the service logs in make status
 - **fix(systemd):** run the services from whichever folder the repo is cloned in
 - **feat(common):** set up the python project, rudolph twinkle and pi deploy flow
