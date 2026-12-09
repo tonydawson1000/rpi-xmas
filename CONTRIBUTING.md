@@ -74,7 +74,7 @@ The settings are code (`.github/rulesets/main.json`, `scripts/git-host-settings.
 | Rule | Effect |
 |---|---|
 | Pull request required, squash merge only | No direct pushes; one commit per PR |
-| Required checks: **PR title**, **Changelog**, **Lint** | Conventional title, `CHANGELOG.md` includes it, hooks pass |
+| Required checks: **PR title**, **Changelog**, **Lint**, **Test** | Conventional title, `CHANGELOG.md` includes it, hooks and tests pass |
 | Signed commits | Unsigned commits are rejected on `main` (GitHub signs squash merges) |
 | Linear history, no force push, no deletion | History can't be rewritten |
 | No bypass | Applies to admins too |
