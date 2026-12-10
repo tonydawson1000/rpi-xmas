@@ -13,7 +13,7 @@ The code is a fresh start with current libraries. The old 2017 `xmas-tree` repos
 
 ```text
 src/rpi_xmas/common/    shared code (settings from .env)
-src/rpi_xmas/patterns/  pattern library: twinkle, rainbow, aurora, solid colours (pure maths, no hardware)
+src/rpi_xmas/patterns/  pattern library: twinkle, rainbow, aurora, solid colours, disco (pure maths, no hardware)
 src/rpi_xmas/rudolph/   red tree: nested LEDBoard (tree.star, tree.lights by printed number, named rows)
 src/rpi_xmas/tinsel/    RGB tree: APA102 driver, controller and Flask phone remote
 systemd/                one user service per Pi
@@ -31,6 +31,10 @@ Set `XMAS_PATTERN` in tinsel's `.env`, then `systemctl --user restart rpi-xmas-t
 | `aurora` | Waves of green, teal and violet drift up the tree, like the northern lights |
 | `twinkle-red`, `twinkle-green`, `twinkle-blue` | The twinkle in shades of one colour only |
 | `red`, `green`, `blue` | Every LED one solid colour, standing still |
+| `disco` ⚠️ | Bonkers: random LEDs jump to random colours at random brightness, every frame |
+
+> ⚠️ **Flashing lights.** `disco` flashes 10+ times a second, which can trigger seizures in people with
+> photosensitive epilepsy. The phone page asks before starting it; take the same care with `XMAS_PATTERN=disco`.
 
 `XMAS_INTERVAL` is the time between frames: smaller is faster. To add a pattern, write a `Pattern` subclass in
 `src/rpi_xmas/patterns/` (one `next_frame()` method), add it to `PATTERNS`, and add its name to a section in

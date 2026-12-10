@@ -24,6 +24,9 @@
     .colour-red, .colour-red[aria-pressed="true"] { background: #b3261e; color: var(--text); }
     .colour-green, .colour-green[aria-pressed="true"] { background: #1e8e3e; color: var(--text); }
     .colour-blue, .colour-blue[aria-pressed="true"] { background: #1a5fd0; color: var(--text); }
+    .colour-disco, .colour-disco[aria-pressed="true"] { grid-column: 1 / -1; color: #fff;
+      background: linear-gradient(90deg, #e53935, #fdd835, #43a047, #1e88e5, #8e24aa); }
+    .warning { color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; }
     .patterns [aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
     .power { width: 100%; }
     label { display: flex; justify-content: space-between; margin-bottom: 6px; }
@@ -42,9 +45,13 @@
       {% for name in names %}
       {# "twinkle-red" shows as "red" in its own section; colour buttons wear their colour. #}
       {% set colour = name.split("-")[-1] %}
-      <button data-pattern="{{ name }}" class="colour-{{ colour }}" aria-pressed="false">{{ colour }}</button>
+      <button data-pattern="{{ name }}"{% if name in flashing %} data-flashing="true"{% endif %} class="colour-{{ colour }}" aria-pressed="false">{% if name in flashing %}⚠️ {% endif %}{{ colour }}</button>
       {% endfor %}
     </div>
+    {% if names | select("in", flashing) | list %}
+    <p class="warning">Use with caution: fast flashing lights. Not suitable for anyone with photosensitive
+      epilepsy or who is sensitive to flashing lights.</p>
+    {% endif %}
   </section>
   {% endfor %}
 
@@ -90,8 +97,14 @@
     if (response.ok) show(body); else $("status").textContent = `Oops: ${body.error}`;
   }
 
+  const WARNING = "⚠️ Flashing lights!\n\nDisco flashes fast, random colours. It can trigger seizures in " +
+    "people with photosensitive epilepsy. Don't use it if anyone nearby is sensitive to flashing lights.\n\nStart the disco?";
+
   document.querySelectorAll("[data-pattern]").forEach((b) =>
-    b.addEventListener("click", () => send({pattern: b.dataset.pattern, on: true})));
+    b.addEventListener("click", () => {
+      if (b.dataset.flashing && !confirm(WARNING)) return;  // ask before anything that flashes
+      send({pattern: b.dataset.pattern, on: true});
+    }));
   $("brightness").addEventListener("change", (e) => send({brightness: Number(e.target.value) / 31}));
   $("speed").addEventListener("change", (e) => send({interval: Number(speedToInterval(e.target.value).toFixed(3))}));
   $("power").addEventListener("click", () => send({on: $("power").getAttribute("aria-pressed") !== "true"}));

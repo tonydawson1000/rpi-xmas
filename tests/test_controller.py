@@ -33,7 +33,7 @@ def test_switching_pattern_starts_that_pattern(controller):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"pattern": "disco"},
+        {"pattern": "techno"},
         {"brightness": 1.5},
         {"brightness": "bright"},
         {"interval": 0},

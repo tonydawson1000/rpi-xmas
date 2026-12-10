@@ -16,6 +16,7 @@ from functools import partial
 
 from rpi_xmas.patterns.aurora import Aurora
 from rpi_xmas.patterns.base import Colour, Layout, Pattern
+from rpi_xmas.patterns.disco import Disco
 from rpi_xmas.patterns.rainbow import RainbowSweep
 from rpi_xmas.patterns.solid import Solid
 from rpi_xmas.patterns.twinkle import Twinkle, shades_of
@@ -36,6 +37,7 @@ PATTERNS: dict[str, Callable[..., Pattern]] = {
     "red": partial(Solid, colour=RED),
     "green": partial(Solid, colour=GREEN),
     "blue": partial(Solid, colour=BLUE),
+    "disco": Disco,
 }
 
 # How the phone page lays the patterns out: (section title, pattern names).
@@ -43,7 +45,11 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Patterns", ("twinkle", "rainbow", "aurora")),
     ("Twinkle in one colour", ("twinkle-red", "twinkle-green", "twinkle-blue")),
     ("Solid colour", ("red", "green", "blue")),
+    ("Disco (flashing lights)", ("disco",)),
 )
+
+# Patterns that flash fast. The phone page shows a photosensitive epilepsy warning before these.
+FLASHING: frozenset[str] = frozenset({"disco"})
 
 
 def make_pattern(name: str, layout: Layout) -> Pattern:
@@ -54,4 +60,4 @@ def make_pattern(name: str, layout: Layout) -> Pattern:
         raise ValueError(f"unknown pattern {name!r}: choose from {', '.join(PATTERNS)}") from None
 
 
-__all__ = ["GROUPS", "PATTERNS", "Colour", "Layout", "Pattern", "make_pattern"]
+__all__ = ["FLASHING", "GROUPS", "PATTERNS", "Colour", "Layout", "Pattern", "make_pattern"]

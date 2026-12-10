@@ -46,7 +46,7 @@ def test_patch_state_changes_the_tree(client):
     assert client.get("/api/state").json["brightness"] == 0.2
 
 
-@pytest.mark.parametrize("body", [{"pattern": "disco"}, ["not", "an", "object"], None])
+@pytest.mark.parametrize("body", [{"pattern": "techno"}, ["not", "an", "object"], None])
 def test_patch_rejects_bad_requests_with_400(client, body):
     response = client.patch("/api/state", json=body)
     assert response.status_code == 400
