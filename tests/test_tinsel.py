@@ -3,9 +3,9 @@ from threading import Event
 import pytest
 
 from rpi_xmas.common.config import Settings
-from rpi_xmas.patterns import make_pattern
 from rpi_xmas.tinsel import LAYOUT, PIXELS, RGBTree, frame
 from rpi_xmas.tinsel.__main__ import play
+from rpi_xmas.tinsel.controller import TreeController
 
 
 def test_frame_layout():
@@ -39,9 +39,10 @@ def test_layout_has_a_height_for_every_led():
     assert min(LAYOUT.heights) == 0.0 and max(LAYOUT.heights) == 1.0
 
 
-def test_play_shows_frames_until_stopped_then_switches_off():
+def test_play_shows_the_controllers_frames_until_stopped_then_switches_off():
     stop = Event()
     shown = []
+    controller = TreeController(LAYOUT, Settings(brightness=0.2, interval=0.001, pattern="rainbow"))
     with RGBTree(brightness=0.1) as tree:
         original = tree.show
 
@@ -52,6 +53,7 @@ def test_play_shows_frames_until_stopped_then_switches_off():
             original(colours)
 
         tree.show = show
-        play(tree, make_pattern("rainbow", LAYOUT), Settings(interval=0.001), stop)
+        play(tree, controller, stop)
+        assert tree.brightness == 0.2  # the controller's brightness, not the tree's starting one
     assert len(shown) == 6
     assert set(shown[-1]) == {(0.0, 0.0, 0.0)}  # closing the tree switches it off
