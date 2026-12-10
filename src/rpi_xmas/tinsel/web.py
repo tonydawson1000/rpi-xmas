@@ -11,7 +11,7 @@ HTTP to and from TreeController calls; all the rules live in the controller.
 
 from flask import Flask, jsonify, render_template, request
 
-from rpi_xmas.patterns import GROUPS, PATTERNS
+from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS
 from rpi_xmas.tinsel.controller import MAX_INTERVAL, MIN_INTERVAL, TreeController
 
 
@@ -24,6 +24,7 @@ def create_app(controller: TreeController) -> Flask:
         return render_template(
             "index.html",
             groups=GROUPS,
+            flashing=FLASHING,
             min_interval=MIN_INTERVAL,
             max_interval=MAX_INTERVAL,
         )

@@ -3,8 +3,9 @@ from itertools import pairwise
 
 import pytest
 
-from rpi_xmas.patterns import GROUPS, PATTERNS, Layout, make_pattern
+from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS, Layout, make_pattern
 from rpi_xmas.patterns.base import OFF, blend
+from rpi_xmas.patterns.disco import Disco
 from rpi_xmas.patterns.solid import Solid
 from rpi_xmas.patterns.twinkle import PALETTE, Twinkle, shades_of
 
@@ -44,25 +45,39 @@ def test_make_pattern_by_name():
         "twinkle", "rainbow", "aurora",
         "twinkle-red", "twinkle-green", "twinkle-blue",
         "red", "green", "blue",
+        "disco",
     }  # fmt: skip
     assert isinstance(make_pattern("twinkle", LAYOUT), Twinkle)
     with pytest.raises(ValueError, match="choose from twinkle, rainbow, aurora"):
-        make_pattern("disco", LAYOUT)
+        make_pattern("techno", LAYOUT)
 
 
 def test_groups_hold_every_pattern_once_for_the_phone_page():
     names = [name for _, members in GROUPS for name in members]
     assert sorted(names) == sorted(PATTERNS)
-    assert [title for title, _ in GROUPS] == ["Patterns", "Twinkle in one colour", "Solid colour"]
+    assert [title for title, _ in GROUPS] == [
+        "Patterns",
+        "Twinkle in one colour",
+        "Solid colour",
+        "Disco (flashing lights)",
+    ]
+
+
+def test_only_disco_is_marked_as_flashing():
+    assert {"disco"} == FLASHING
 
 
 @pytest.mark.parametrize("name", list(PATTERNS))
-def test_every_pattern_gives_valid_calm_frames(name):
-    pattern = PATTERNS[name](LAYOUT, random.Random(1))
-    shown = frames(pattern, 300)
+def test_every_pattern_gives_valid_frames(name):
+    shown = frames(PATTERNS[name](LAYOUT, random.Random(1)), 300)
     for frame in shown:
         assert len(frame) == LAYOUT.pixels
         assert all(0.0 <= channel <= 1.0 for colour in frame for channel in colour)
+
+
+@pytest.mark.parametrize("name", sorted(set(PATTERNS) - FLASHING))
+def test_every_pattern_but_disco_is_calm(name):
+    shown = frames(PATTERNS[name](LAYOUT, random.Random(1)), 300)
     assert biggest_step(shown) <= 0.15  # calm: nothing flashes from one frame to the next
 
 
@@ -126,3 +141,17 @@ def test_aurora_keeps_to_greens_teals_and_violets():
     for frame in frames(make_pattern("aurora", LAYOUT), 200):
         for red, green, blue in frame:
             assert red <= max(green, blue)  # never mostly red or orange
+
+
+def test_disco_is_bonkers():
+    pattern = make_pattern("disco", LAYOUT)
+    assert isinstance(pattern, Disco)
+    shown = frames(pattern, 100)
+    assert biggest_step(shown) > 0.8  # LEDs jump straight between colours: it flashes
+    changed = [
+        sum(a != b for a, b in zip(before, now, strict=True)) for before, now in pairwise(shown)
+    ]
+    assert min(changed) >= 1  # something changes on every single frame
+    colours = {colour for frame in shown for colour in frame}
+    assert len(colours) > 50  # random colours at random brightness
+    assert OFF in colours  # and LEDs blink off too
