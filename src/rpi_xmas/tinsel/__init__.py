@@ -4,12 +4,21 @@ from collections.abc import Sequence
 
 from gpiozero import SPIDevice
 
+from rpi_xmas.patterns import Layout
+
 PIXELS = 25
 # Pi Hut 3D RGB Xmas Tree: data on GPIO12, clock on GPIO25. Bit-banged, so SPI can stay off.
 MOSI_PIN = 12
 CLOCK_PIN = 25
 
 RGB = tuple[float, float, float]
+
+# How high each LED sits (1 = bottom row, 9 = star), by position on the chain. Recorded on the real
+# tree with tinsel_map.py (PROVISIONAL until mapped); rainbow and aurora move colours by it.
+LEVELS: tuple[int, ...] = (
+    1, 2, 3, 9, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8,
+)  # fmt: skip
+LAYOUT = Layout.from_levels(LEVELS)
 
 
 def frame(colours: Sequence[RGB], brightness: float) -> list[int]:

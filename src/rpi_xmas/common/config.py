@@ -8,6 +8,7 @@ from dataclasses import dataclass
 class Settings:
     brightness: float = 0.5
     interval: float = 0.1
+    pattern: str = "twinkle"  # tinsel only: a name from rpi_xmas.patterns.PATTERNS
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -18,4 +19,5 @@ class Settings:
             raise ValueError(f"XMAS_BRIGHTNESS must be between 0 and 1, got {brightness}")
         if interval <= 0:
             raise ValueError(f"XMAS_INTERVAL must be positive, got {interval}")
-        return cls(brightness=brightness, interval=interval)
+        pattern = env.get("XMAS_PATTERN", cls.pattern).strip().lower()
+        return cls(brightness=brightness, interval=interval, pattern=pattern)

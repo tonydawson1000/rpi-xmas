@@ -8,7 +8,8 @@ def test_defaults():
 
 
 def test_reads_env():
-    assert Settings.from_env({"XMAS_BRIGHTNESS": "0.2", "XMAS_INTERVAL": "1"}) == Settings(0.2, 1.0)
+    env = {"XMAS_BRIGHTNESS": "0.2", "XMAS_INTERVAL": "1", "XMAS_PATTERN": " Rainbow "}
+    assert Settings.from_env(env) == Settings(0.2, 1.0, "rainbow")
 
 
 @pytest.mark.parametrize("env", [{"XMAS_BRIGHTNESS": "2"}, {"XMAS_INTERVAL": "0"}])
