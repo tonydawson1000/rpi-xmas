@@ -2,10 +2,14 @@ import random
 from itertools import pairwise
 
 import pytest
+from rpi_xmas.patterns.solid import Solid
 
-from rpi_xmas.patterns import PATTERNS, Layout, make_pattern
+from rpi_xmas.patterns import GROUPS, PATTERNS, Layout, make_pattern
 from rpi_xmas.patterns.base import OFF, blend
-from rpi_xmas.patterns.twinkle import PALETTE, Twinkle
+from rpi_xmas.patterns.twinkle import PALETTE, Twinkle, shades_of
+
+RED, GREEN, BLUE = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+SOLIDS = {"red", "green", "blue"}
 
 # A small made-up tree: 5 levels, bottom to top, plus a star.
 LAYOUT = Layout.from_levels([1, 1, 2, 2, 3, 3, 4, 4, 5, 9])
@@ -36,10 +40,20 @@ def test_blend():
 
 
 def test_make_pattern_by_name():
-    assert set(PATTERNS) == {"twinkle", "rainbow", "aurora"}
+    assert set(PATTERNS) == {
+        "twinkle", "rainbow", "aurora",
+        "twinkle-red", "twinkle-green", "twinkle-blue",
+        "red", "green", "blue",
+    }  # fmt: skip
     assert isinstance(make_pattern("twinkle", LAYOUT), Twinkle)
     with pytest.raises(ValueError, match="choose from twinkle, rainbow, aurora"):
         make_pattern("disco", LAYOUT)
+
+
+def test_groups_hold_every_pattern_once_for_the_phone_page():
+    names = [name for _, members in GROUPS for name in members]
+    assert sorted(names) == sorted(PATTERNS)
+    assert [title for title, _ in GROUPS] == ["Patterns", "Twinkle in one colour", "Solid colour"]
 
 
 @pytest.mark.parametrize("name", list(PATTERNS))
@@ -50,7 +64,38 @@ def test_every_pattern_gives_valid_calm_frames(name):
         assert len(frame) == LAYOUT.pixels
         assert all(0.0 <= channel <= 1.0 for colour in frame for channel in colour)
     assert biggest_step(shown) <= 0.15  # calm: nothing flashes from one frame to the next
-    assert shown[0] != shown[-1]  # but it does move
+
+
+@pytest.mark.parametrize("name", sorted(set(PATTERNS) - SOLIDS))
+def test_every_animated_pattern_moves(name):
+    shown = frames(PATTERNS[name](LAYOUT, random.Random(1)), 300)
+    assert shown[0] != shown[-1]
+
+
+@pytest.mark.parametrize(("name", "colour"), [("red", RED), ("green", GREEN), ("blue", BLUE)])
+def test_solid_colours_light_every_led_the_same_and_stay_still(name, colour):
+    pattern = make_pattern(name, LAYOUT)
+    assert isinstance(pattern, Solid)
+    for frame in frames(pattern, 5):
+        assert frame == [colour] * LAYOUT.pixels
+
+
+def test_shades_of_a_colour_are_dimmer_copies_of_it():
+    assert shades_of(RED) == ((1.0, 0.0, 0.0), (0.5, 0.0, 0.0), (0.2, 0.0, 0.0))
+
+
+@pytest.mark.parametrize(
+    ("name", "channel"), [("twinkle-red", 0), ("twinkle-green", 1), ("twinkle-blue", 2)]
+)
+def test_one_colour_twinkles_keep_to_that_colour(name, channel):
+    pattern = make_pattern(name, LAYOUT)
+    lit = set()
+    for frame in frames(pattern, 300):
+        for colour in frame:
+            others = [value for i, value in enumerate(colour) if i != channel]
+            assert others == [0.0, 0.0]  # only the one colour, so pure RGB
+            lit.add(round(colour[channel], 2))
+    assert len(lit) > 3  # it still twinkles: many shades, fading in and out
 
 
 def test_twinkle_fades_in_from_dark_between_palette_colours():
