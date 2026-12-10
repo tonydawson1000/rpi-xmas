@@ -18,7 +18,7 @@ def test_home_page_lists_the_patterns(client):
     page = client.get("/")
     assert page.status_code == 200
     html = page.get_data(as_text=True)
-    for text in ("Patterns", "Twinkle in one colour", "Solid colour"):
+    for text in ("Patterns", "Twinkle in one colour", "Solid colour", "Disco (flashing lights)"):
         assert text in html
     for name in ("twinkle", "rainbow", "aurora", "twinkle-red", "red", "green", "blue"):
         assert f'data-pattern="{name}"' in html
@@ -35,6 +35,7 @@ def test_get_patterns(client):
         "twinkle", "rainbow", "aurora",
         "twinkle-red", "twinkle-green", "twinkle-blue",
         "red", "green", "blue",
+        "disco",
     ]  # fmt: skip
 
 
@@ -57,3 +58,10 @@ def test_patch_to_a_solid_colour(client):
     response = client.patch("/api/state", json={"pattern": "green"})
     assert response.status_code == 200
     assert response.json["pattern"] == "green"
+
+
+def test_disco_button_carries_a_flashing_lights_warning(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'data-pattern="disco" data-flashing="true"' in html
+    assert "flashing" in html.lower() and "photosensitive" in html.lower()
+    assert 'data-pattern="twinkle" data-flashing' not in html
