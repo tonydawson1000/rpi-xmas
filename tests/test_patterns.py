@@ -2,10 +2,10 @@ import random
 from itertools import pairwise
 
 import pytest
-from rpi_xmas.patterns.solid import Solid
 
 from rpi_xmas.patterns import GROUPS, PATTERNS, Layout, make_pattern
 from rpi_xmas.patterns.base import OFF, blend
+from rpi_xmas.patterns.solid import Solid
 from rpi_xmas.patterns.twinkle import PALETTE, Twinkle, shades_of
 
 RED, GREEN, BLUE = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
