@@ -1,11 +1,11 @@
-import random
 from threading import Event
 
 import pytest
 
 from rpi_xmas.common.config import Settings
-from rpi_xmas.tinsel import PIXELS, RGBTree, frame
-from rpi_xmas.tinsel.__main__ import DARK, PALETTE, Twinkle, twinkle
+from rpi_xmas.patterns import make_pattern
+from rpi_xmas.tinsel import LAYOUT, PIXELS, RGBTree, frame
+from rpi_xmas.tinsel.__main__ import play
 
 
 def test_frame_layout():
@@ -34,21 +34,12 @@ def test_tree_shows_and_switches_off():
         assert set(tree.colours) == {(0.0, 0.0, 0.0)}
 
 
-def test_twinkle_fades_smoothly_between_palette_colours():
-    effect = Twinkle(PIXELS, random.Random(7))
-    previous = [DARK] * PIXELS  # it starts from dark and fades in
-    for _ in range(300):
-        colours = effect.tick()
-        for before, now in zip(previous, colours, strict=True):
-            assert all(0.0 <= c <= 1.0 for c in now)
-            # calm: no channel moves more than one step of the shortest (20-frame) fade
-            assert all(abs(n - b) <= 1 / 20 + 1e-9 for n, b in zip(now, before, strict=True))
-        previous = colours
-    assert set(effect.target) <= {*PALETTE, DARK}
-    assert len(set(effect.target)) > 1  # multicoloured, not all one colour
+def test_layout_has_a_height_for_every_led():
+    assert LAYOUT.pixels == PIXELS
+    assert min(LAYOUT.heights) == 0.0 and max(LAYOUT.heights) == 1.0
 
 
-def test_twinkle_runs_and_stops():
+def test_play_shows_frames_until_stopped_then_switches_off():
     stop = Event()
     shown = []
     with RGBTree(brightness=0.1) as tree:
@@ -61,6 +52,6 @@ def test_twinkle_runs_and_stops():
             original(colours)
 
         tree.show = show
-        twinkle(tree, Settings(brightness=0.1, interval=0.001), stop, random.Random(1))
+        play(tree, make_pattern("rainbow", LAYOUT), Settings(interval=0.001), stop)
     assert len(shown) == 6
     assert set(shown[-1]) == {(0.0, 0.0, 0.0)}  # closing the tree switches it off
