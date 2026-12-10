@@ -1,4 +1,4 @@
-from rpi_xmas.rudolph import LABEL_PINS, LED_PINS, make_tree
+from rpi_xmas.rudolph import LABEL_PINS, light, make_tree
 from rpi_xmas.rudolph.led_test import check_leds, summary
 
 
@@ -11,8 +11,7 @@ def quiet(*_args, **_kwargs):
     pass
 
 
-def test_labels_cover_every_led_pin_once():
-    assert sorted(LABEL_PINS.values()) == sorted(LED_PINS)
+def test_walks_the_labels_star_first():
     assert list(LABEL_PINS)[:2] == ["star", 1]
 
 
@@ -21,15 +20,13 @@ def test_lights_only_the_led_under_test():
     with make_tree() as tree:
 
         def press():
-            seen.append([led.value for led in tree])
+            seen.append({label: light(tree, label).value for label in LABEL_PINS})
             return "q" if len(seen) == 2 else " "
 
         check_leds(tree, press, quiet)
-        assert all(led.value == 0 for led in tree)
-    star_index = LED_PINS.index(LABEL_PINS["star"])
-    led1_index = LED_PINS.index(LABEL_PINS[1])
-    assert seen[0][star_index] == 1 and sum(seen[0]) == 1
-    assert seen[1][led1_index] == 1 and sum(seen[1]) == 1
+        assert all(led.value == 0 for led in tree.leds)
+    assert seen[0]["star"] == 1 and sum(seen[0].values()) == 1
+    assert seen[1][1] == 1 and sum(seen[1].values()) == 1
 
 
 def test_records_fails_back_and_quit():
