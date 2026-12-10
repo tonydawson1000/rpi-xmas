@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3d2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Tinsel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <style>
+    :root { --bg: #0b3d2e; --card: #12523e; --text: #f5f1e6; --gold: #f2c14e; --muted: #a9c7b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    .status { color: var(--muted); margin: 0 0 20px; min-height: 1.4em; }
+    section { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; }
+    .patterns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    button { font: inherit; border: 0; border-radius: 12px; padding: 16px 8px; background: #1d6b52;
+             color: var(--text); text-transform: capitalize; }
+    button[aria-pressed="true"] { background: var(--gold); color: #2b2100; font-weight: 700; }
+    .power { width: 100%; }
+    label { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    input[type=range] { width: 100%; height: 32px; accent-color: var(--gold); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🎄 Tinsel</h1>
+  <p class="status" id="status">Connecting…</p>
+
+  <section>
+    <h2>Pattern</h2>
+    <div class="patterns">
+      {% for name in patterns %}
+      <button data-pattern="{{ name }}" aria-pressed="false">{{ name }}</button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <label for="brightness"><span>Brightness</span><span id="brightness-value"></span></label>
+    <!-- The LEDs have 31 brightness steps, so the slider moves in whole steps. -->
+    <input type="range" id="brightness" min="1" max="31" step="1">
+    <label for="speed"><span>Speed</span><span id="speed-value"></span></label>
+    <input type="range" id="speed" min="1" max="100" step="1">
+  </section>
+
+  <section>
+    <button class="power" id="power" aria-pressed="true">On</button>
+  </section>
+</main>
+
+<script>
+  // Talks to the JSON API in web.py: GET /api/state to read, PATCH /api/state to change.
+  const MIN_INTERVAL = {{ min_interval }}, MAX_INTERVAL = {{ max_interval }};
+  const $ = (id) => document.getElementById(id);
+
+  // Speed slider 1-100 <-> seconds between frames (left = slow, right = fast).
+  const speedToInterval = (s) => MAX_INTERVAL - (s - 1) / 99 * (MAX_INTERVAL - MIN_INTERVAL);
+  const intervalToSpeed = (i) => Math.round(1 + (MAX_INTERVAL - i) / (MAX_INTERVAL - MIN_INTERVAL) * 99);
+
+  function show(state) {
+    document.querySelectorAll("[data-pattern]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.pattern === state.pattern)));
+    $("brightness").value = Math.max(1, Math.round(state.brightness * 31));
+    $("brightness-value").textContent = `${$("brightness").value} / 31`;
+    $("speed").value = intervalToSpeed(state.interval);
+    $("speed-value").textContent = `${state.interval.toFixed(2)} s`;
+    $("power").setAttribute("aria-pressed", String(state.on));
+    $("power").textContent = state.on ? "On" : "Off";
+    $("status").textContent = state.on ? `Playing ${state.pattern}` : "Switched off";
+  }
+
+  async function send(changes) {
+    const response = await fetch("/api/state", {
+      method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify(changes),
+    });
+    const body = await response.json();
+    if (response.ok) show(body); else $("status").textContent = `Oops: ${body.error}`;
+  }
+
+  document.querySelectorAll("[data-pattern]").forEach((b) =>
+    b.addEventListener("click", () => send({pattern: b.dataset.pattern, on: true})));
+  $("brightness").addEventListener("change", (e) => send({brightness: Number(e.target.value) / 31}));
+  $("speed").addEventListener("change", (e) => send({interval: Number(speedToInterval(e.target.value).toFixed(3))}));
+  $("power").addEventListener("click", () => send({on: $("power").getAttribute("aria-pressed") !== "true"}));
+
+  fetch("/api/state").then((r) => r.json()).then(show)
+    .catch(() => { $("status").textContent = "Can't reach tinsel"; });
+</script>
+</body>
+</html>

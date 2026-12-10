@@ -1,11 +1,11 @@
 """The Flask app: a thin HTTP layer over TreeController, tested with Flask's test client."""
 
 import pytest
-from rpi_xmas.tinsel.controller import TreeController
-from rpi_xmas.tinsel.web import create_app
 
 from rpi_xmas.common.config import Settings
 from rpi_xmas.patterns import Layout
+from rpi_xmas.tinsel.controller import TreeController
+from rpi_xmas.tinsel.web import create_app
 
 
 @pytest.fixture

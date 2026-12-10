@@ -15,7 +15,7 @@ The code is a fresh start with current libraries. The old 2017 `xmas-tree` repos
 src/rpi_xmas/common/    shared code (settings from .env)
 src/rpi_xmas/patterns/  pattern library: twinkle, rainbow, aurora (pure maths, no hardware)
 src/rpi_xmas/rudolph/   red tree: gpiozero LEDBoard on GPIO2 + GPIO4-27
-src/rpi_xmas/tinsel/    RGB tree: 25 APA102 LEDs on software SPI (GPIO12 data, GPIO25 clock), calm colour twinkle
+src/rpi_xmas/tinsel/    RGB tree: APA102 driver, controller and Flask phone remote
 systemd/                one user service per Pi
 tests/                  run on gpiozero mock pins, no hardware needed
 ```
@@ -32,6 +32,16 @@ Set `XMAS_PATTERN` in tinsel's `.env`, then `systemctl --user restart rpi-xmas-t
 
 `XMAS_INTERVAL` is the time between frames: smaller is faster. To add a pattern, write a `Pattern` subclass in
 `src/rpi_xmas/patterns/` (one `next_frame()` method) and add it to `PATTERNS`.
+
+## Phone remote (tinsel)
+
+tinsel serves a small web page on port 5000: open `http://tinsel:5000` on a phone on the home Wi-Fi, then use
+the browser's **Add to Home screen**. It picks the pattern and sets brightness, speed and on/off. Changes last
+until the service restarts, then `.env` applies again. There is no login, so anyone on the home Wi-Fi can use it.
+
+The code: `tinsel/controller.py` holds the state and rules (tested on its own), `tinsel/web.py` is a thin Flask
+layer over it, and `tinsel/__main__.py` runs the web server (waitress) in a background thread next to the light
+loop.
 
 ## On each Pi
 
