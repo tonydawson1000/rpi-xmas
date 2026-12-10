@@ -36,5 +36,9 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
+[tool.ruff.lint.isort]
+# Always sort our own package as first party, even for a module that does not exist yet (TDD).
+known-first-party = ["rpi_xmas"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

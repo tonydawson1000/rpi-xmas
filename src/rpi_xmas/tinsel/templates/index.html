@@ -20,6 +20,11 @@
     button { font: inherit; border: 0; border-radius: 12px; padding: 16px 8px; background: #1d6b52;
              color: var(--text); text-transform: capitalize; }
     button[aria-pressed="true"] { background: var(--gold); color: #2b2100; font-weight: 700; }
+    /* Colour buttons keep their colour; the chosen one gets a gold ring instead. */
+    .colour-red, .colour-red[aria-pressed="true"] { background: #b3261e; color: var(--text); }
+    .colour-green, .colour-green[aria-pressed="true"] { background: #1e8e3e; color: var(--text); }
+    .colour-blue, .colour-blue[aria-pressed="true"] { background: #1a5fd0; color: var(--text); }
+    .patterns [aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
     .power { width: 100%; }
     label { display: flex; justify-content: space-between; margin-bottom: 6px; }
     input[type=range] { width: 100%; height: 32px; accent-color: var(--gold); }
@@ -30,14 +35,18 @@
   <h1>🎄 Tinsel</h1>
   <p class="status" id="status">Connecting…</p>
 
+  {% for title, names in groups %}
   <section>
-    <h2>Pattern</h2>
+    <h2>{{ title }}</h2>
     <div class="patterns">
-      {% for name in patterns %}
-      <button data-pattern="{{ name }}" aria-pressed="false">{{ name }}</button>
+      {% for name in names %}
+      {# "twinkle-red" shows as "red" in its own section; colour buttons wear their colour. #}
+      {% set colour = name.split("-")[-1] %}
+      <button data-pattern="{{ name }}" class="colour-{{ colour }}" aria-pressed="false">{{ colour }}</button>
       {% endfor %}
     </div>
   </section>
+  {% endfor %}
 
   <section>
     <label for="brightness"><span>Brightness</span><span id="brightness-value"></span></label>
@@ -70,7 +79,7 @@
     $("speed-value").textContent = `${state.interval.toFixed(2)} s`;
     $("power").setAttribute("aria-pressed", String(state.on));
     $("power").textContent = state.on ? "On" : "Off";
-    $("status").textContent = state.on ? `Playing ${state.pattern}` : "Switched off";
+    $("status").textContent = state.on ? `Playing ${state.pattern.replace("-", " ")}` : "Switched off";
   }
 
   async function send(changes) {

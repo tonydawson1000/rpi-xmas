@@ -6,6 +6,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 ## 2026-12
 
 - **fix(tinsel):** use the led heights mapped on the real tree
+- **feat(tinsel):** add solid colour and one-colour twinkle buttons
 - **feat(tinsel):** add a flask phone remote
 - **feat(tinsel):** add a pattern library with twinkle, rainbow and aurora
 - **refactor(rudolph):** model the tree as a named, nested ledboard

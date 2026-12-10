@@ -7,19 +7,43 @@ A tree shows the frames.
     pattern = make_pattern("rainbow", layout)
     tree.show(pattern.next_frame())   # once per frame
 
-Add a pattern: write a `Pattern` subclass in its own module and add it to `PATTERNS`.
+Add a pattern: write a `Pattern` subclass in its own module, add it to `PATTERNS`, and add its
+name to one of the `GROUPS` (the sections on the phone page).
 """
+
+from collections.abc import Callable
+from functools import partial
 
 from rpi_xmas.patterns.aurora import Aurora
 from rpi_xmas.patterns.base import Colour, Layout, Pattern
 from rpi_xmas.patterns.rainbow import RainbowSweep
-from rpi_xmas.patterns.twinkle import Twinkle
+from rpi_xmas.patterns.solid import Solid
+from rpi_xmas.patterns.twinkle import Twinkle, shades_of
 
-PATTERNS: dict[str, type[Pattern]] = {
+RED: Colour = (1.0, 0.0, 0.0)
+GREEN: Colour = (0.0, 1.0, 0.0)
+BLUE: Colour = (0.0, 0.0, 1.0)
+
+# Name -> how to build it from (layout, rng). `partial` fixes some constructor arguments up front,
+# like a lambda that captures them, so one class can serve several names.
+PATTERNS: dict[str, Callable[..., Pattern]] = {
     "twinkle": Twinkle,
     "rainbow": RainbowSweep,
     "aurora": Aurora,
+    "twinkle-red": partial(Twinkle, palette=shades_of(RED)),
+    "twinkle-green": partial(Twinkle, palette=shades_of(GREEN)),
+    "twinkle-blue": partial(Twinkle, palette=shades_of(BLUE)),
+    "red": partial(Solid, colour=RED),
+    "green": partial(Solid, colour=GREEN),
+    "blue": partial(Solid, colour=BLUE),
 }
+
+# How the phone page lays the patterns out: (section title, pattern names).
+GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Patterns", ("twinkle", "rainbow", "aurora")),
+    ("Twinkle in one colour", ("twinkle-red", "twinkle-green", "twinkle-blue")),
+    ("Solid colour", ("red", "green", "blue")),
+)
 
 
 def make_pattern(name: str, layout: Layout) -> Pattern:
@@ -30,4 +54,4 @@ def make_pattern(name: str, layout: Layout) -> Pattern:
         raise ValueError(f"unknown pattern {name!r}: choose from {', '.join(PATTERNS)}") from None
 
 
-__all__ = ["PATTERNS", "Colour", "Layout", "Pattern", "make_pattern"]
+__all__ = ["GROUPS", "PATTERNS", "Colour", "Layout", "Pattern", "make_pattern"]

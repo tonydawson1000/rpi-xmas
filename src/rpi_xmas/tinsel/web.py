@@ -6,12 +6,12 @@ HTTP to and from TreeController calls; all the rules live in the controller.
     GET   /             the remote page
     GET   /api/state    {"pattern": "twinkle", "brightness": 0.1, "interval": 0.1, "on": true}
     PATCH /api/state    send any of those fields to change them; 400 with {"error": ...} if invalid
-    GET   /api/patterns ["twinkle", "rainbow", "aurora"]
+    GET   /api/patterns ["twinkle", "rainbow", "aurora", "twinkle-red", ..., "blue"]
 """
 
 from flask import Flask, jsonify, render_template, request
 
-from rpi_xmas.patterns import PATTERNS
+from rpi_xmas.patterns import GROUPS, PATTERNS
 from rpi_xmas.tinsel.controller import MAX_INTERVAL, MIN_INTERVAL, TreeController
 
 
@@ -23,7 +23,7 @@ def create_app(controller: TreeController) -> Flask:
     def home():
         return render_template(
             "index.html",
-            patterns=list(PATTERNS),
+            groups=GROUPS,
             min_interval=MIN_INTERVAL,
             max_interval=MAX_INTERVAL,
         )
