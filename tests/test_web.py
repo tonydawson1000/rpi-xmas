@@ -18,8 +18,10 @@ def test_home_page_lists_the_patterns(client):
     page = client.get("/")
     assert page.status_code == 200
     html = page.get_data(as_text=True)
-    for name in ("twinkle", "rainbow", "aurora"):
-        assert name in html
+    for text in ("Patterns", "Twinkle in one colour", "Solid colour"):
+        assert text in html
+    for name in ("twinkle", "rainbow", "aurora", "twinkle-red", "red", "green", "blue"):
+        assert f'data-pattern="{name}"' in html
 
 
 def test_get_state(client):
@@ -29,7 +31,11 @@ def test_get_state(client):
 
 
 def test_get_patterns(client):
-    assert client.get("/api/patterns").json == ["twinkle", "rainbow", "aurora"]
+    assert client.get("/api/patterns").json == [
+        "twinkle", "rainbow", "aurora",
+        "twinkle-red", "twinkle-green", "twinkle-blue",
+        "red", "green", "blue",
+    ]  # fmt: skip
 
 
 def test_patch_state_changes_the_tree(client):
@@ -45,3 +51,9 @@ def test_patch_rejects_bad_requests_with_400(client, body):
     assert response.status_code == 400
     assert "error" in response.json
     assert client.get("/api/state").json["pattern"] == "twinkle"  # unchanged
+
+
+def test_patch_to_a_solid_colour(client):
+    response = client.patch("/api/state", json={"pattern": "green"})
+    assert response.status_code == 200
+    assert response.json["pattern"] == "green"
