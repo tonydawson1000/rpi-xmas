@@ -11,10 +11,10 @@ from rpi_xmas.rudolph import make_tree
 
 def twinkle(tree, settings: Settings, stop: Event, rng: random.Random | None = None) -> None:
     rng = rng or random.Random()
-    star, *leds = tree
-    star.value = settings.brightness
+    tree.star.value = settings.brightness
+    lights = list(tree.lights)
     while not stop.is_set():
-        rng.choice(leds).value = rng.choice((0.0, settings.brightness))
+        rng.choice(lights).value = rng.choice((0.0, settings.brightness))
         stop.wait(settings.interval)
 
 
