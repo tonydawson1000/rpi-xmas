@@ -1,11 +1,11 @@
 """TreeController: the remote's 'model'. Plain Python, so it's tested without Flask or hardware."""
 
 import pytest
-from rpi_xmas.tinsel.controller import State, TreeController
 
 from rpi_xmas.common.config import Settings
 from rpi_xmas.patterns import Layout
 from rpi_xmas.patterns.aurora import Aurora
+from rpi_xmas.tinsel.controller import State, TreeController
 
 LAYOUT = Layout.from_levels([1, 2, 3, 4, 9])
 
