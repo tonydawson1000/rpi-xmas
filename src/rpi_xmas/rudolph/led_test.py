@@ -9,7 +9,7 @@ import termios
 import tty
 from collections.abc import Callable
 
-from rpi_xmas.rudolph import LABEL_PINS, LED_PINS, make_tree
+from rpi_xmas.rudolph import LABEL_PINS, light, make_tree
 
 KEYS = "SPACE = lit, f = not lit, b = back, q = quit"
 
@@ -27,7 +27,6 @@ def getkey() -> str:
 
 def check_leds(tree, getkey: Callable[[], str], out: Callable[..., None] = print) -> dict:
     """Light each LED alone and record the answer. Returns {label: lit?} for the LEDs answered."""
-    by_pin = dict(zip(LED_PINS, tree, strict=True))
     labels = list(LABEL_PINS)
     results: dict[str | int, bool] = {}
     i = 0
@@ -35,7 +34,7 @@ def check_leds(tree, getkey: Callable[[], str], out: Callable[..., None] = print
         label = labels[i]
         pin = LABEL_PINS[label]
         tree.off()
-        by_pin[pin].on()
+        light(tree, label).on()
         out(f"LED {label!s:>4}  (GPIO {pin:>2})  lit? ", end="", flush=True)
         key = getkey().lower()
         if key == " ":

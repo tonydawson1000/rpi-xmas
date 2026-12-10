@@ -6,6 +6,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 ## 2026-12
 
 - **feat(tinsel):** add a pattern library with twinkle, rainbow and aurora
+- **refactor(rudolph):** model the tree as a named, nested ledboard
 - **feat(tinsel):** add the rgb driver and a calm colour twinkle
 - **feat(rudolph):** add an interactive led test
 - **fix(scripts):** show the service logs in make status

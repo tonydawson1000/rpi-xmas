@@ -14,7 +14,7 @@ The code is a fresh start with current libraries. The old 2017 `xmas-tree` repos
 ```text
 src/rpi_xmas/common/    shared code (settings from .env)
 src/rpi_xmas/patterns/  pattern library: twinkle, rainbow, aurora (pure maths, no hardware)
-src/rpi_xmas/rudolph/   red tree: gpiozero LEDBoard on GPIO2 + GPIO4-27
+src/rpi_xmas/rudolph/   red tree: nested LEDBoard (tree.star, tree.lights by printed number, named rows)
 src/rpi_xmas/tinsel/    RGB tree: 25 APA102 LEDs on software SPI (GPIO12 data, GPIO25 clock), calm colour twinkle
 systemd/                one user service per Pi
 tests/                  run on gpiozero mock pins, no hardware needed
