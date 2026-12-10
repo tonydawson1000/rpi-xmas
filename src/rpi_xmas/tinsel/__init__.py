@@ -13,10 +13,11 @@ CLOCK_PIN = 25
 
 RGB = tuple[float, float, float]
 
-# How high each LED sits (1 = bottom row, 9 = star), by position on the chain. Recorded on the real
-# tree with tinsel_map.py (PROVISIONAL until mapped); rainbow and aurora move colours by it.
+# How high each LED sits, by position on the chain: 1 = bottom row ... 5 = top row, 6 = the star.
+# Mapped on the real tree with tinsel_map.py on 10 Dec 2026. It records the star as 9; it's stored
+# as 6 so the star sits one step above the top row and the rows use the full 0-1 height range.
 LEVELS: tuple[int, ...] = (
-    1, 2, 3, 9, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8,
+    1, 2, 4, 6, 4, 2, 1, 1, 2, 4, 5, 3, 1, 4, 3, 1, 1, 3, 4, 2, 3, 5, 4, 3, 2,
 )  # fmt: skip
 LAYOUT = Layout.from_levels(LEVELS)
 
