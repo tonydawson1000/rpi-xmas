@@ -3,7 +3,7 @@ from threading import Event
 import pytest
 
 from rpi_xmas.common.config import Settings
-from rpi_xmas.tinsel import LAYOUT, PIXELS, RGBTree, frame
+from rpi_xmas.tinsel import LAYOUT, LEVELS, PIXELS, RGBTree, frame
 from rpi_xmas.tinsel.__main__ import play
 from rpi_xmas.tinsel.controller import TreeController
 
@@ -57,3 +57,10 @@ def test_play_shows_the_controllers_frames_until_stopped_then_switches_off():
         assert tree.brightness == 0.2  # the controller's brightness, not the tree's starting one
     assert len(shown) == 6
     assert set(shown[-1]) == {(0.0, 0.0, 0.0)}  # closing the tree switches it off
+
+
+def test_layout_is_the_mapped_tree():
+    assert len(LEVELS) == LAYOUT.pixels == PIXELS
+    assert LAYOUT.heights[3] == 1.0  # LED 3 is the star, alone at the top
+    assert sorted(LAYOUT.heights)[-2] == 0.8  # the top row sits one step below it
+    assert min(LAYOUT.heights) == 0.0
