@@ -1,7 +1,8 @@
 # rpi-xmas: single entry point. Run `make help` for targets.
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install unit deploy status led-test
+.PHONY: help hooks lint test changelog changelog-check git-host-settings setup install unit deploy status led-test \
+  wifi-setup wifi-hotspot wifi-list
 
 HOST ?= $(shell hostname)
 SERVICE := rpi-xmas-$(HOST).service
@@ -65,3 +66,30 @@ led-test: ## Pi (rudolph): light each LED in turn to find dead ones (pauses the 
 	.venv/bin/rudolph-led-test; rc=$$?; \
 	if [ "$$active" = active ]; then systemctl --user start $(SERVICE); fi; \
 	exit $$rc
+
+# --- tinsel on the move: Wi-Fi from the phone ---------------------------------------------------------
+
+WIFI_HELPER := /usr/local/sbin/tinsel-wifi
+
+wifi-setup: ## Pi (tinsel), once and after the helper changes: Wi-Fi page helper, sudoers rule, tinsel.local
+	@test "$(HOST)" = tinsel || { echo "wifi-setup is for tinsel (set HOST=tinsel to force)" >&2; exit 1; }
+	sudo apt-get install -y avahi-daemon
+	sudo systemctl enable --now avahi-daemon
+	sudo install -o root -g root -m 0755 scripts/tinsel-wifi $(WIFI_HELPER)
+	@# sudoers.d skips files with a dot in the name, so write and check the rule first, then move it in.
+	echo "$$USER ALL=(root) NOPASSWD: $(WIFI_HELPER)" | sudo tee /etc/sudoers.d/tinsel-wifi.new >/dev/null
+	sudo chmod 0440 /etc/sudoers.d/tinsel-wifi.new
+	sudo visudo -cf /etc/sudoers.d/tinsel-wifi.new
+	sudo mv /etc/sudoers.d/tinsel-wifi.new /etc/sudoers.d/tinsel-wifi
+	@echo "Done. Next: make wifi-hotspot, then make deploy."
+
+wifi-hotspot: SHELL := /bin/bash
+wifi-hotspot: ## Pi (tinsel): save your phone's hotspot as the last-resort Wi-Fi (asks for name and password)
+	@test -x $(WIFI_HELPER) || { echo "Run make wifi-setup first" >&2; exit 1; }
+	@read -rp "Hotspot name (exactly as the phone shows it): " ssid; \
+	read -rsp "Hotspot password: " psk; echo; \
+	printf '%s\n%s\n' "$$ssid" "$$psk" | sudo $(WIFI_HELPER) add -10
+	@$(MAKE) --no-print-directory wifi-list
+
+wifi-list: ## Pi (tinsel): saved Wi-Fi networks; the highest priority in range wins
+	@sudo $(WIFI_HELPER) list

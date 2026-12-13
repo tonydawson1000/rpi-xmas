@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3d2e">
+  <title>Tinsel Wi-Fi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📶</text></svg>">
+  <style>
+    :root { --bg: #0b3d2e; --card: #12523e; --text: #f5f1e6; --gold: #f2c14e; --muted: #a9c7b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    a { color: var(--gold); }
+    .status { color: var(--muted); margin: 0 0 20px; }
+    .status:empty { display: none; }
+    section { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    button { font: inherit; border: 0; border-radius: 12px; padding: 14px 8px; width: 100%;
+             background: #1d6b52; color: var(--text); }
+    button.primary { background: var(--gold); color: #2b2100; font-weight: 700; }
+    button:disabled { opacity: 0.6; }
+    .networks { display: grid; gap: 8px; margin-top: 10px; }
+    .networks button { display: flex; justify-content: space-between; text-align: left; padding: 12px; }
+    .networks button[aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
+    label { display: block; margin: 12px 0 6px; }
+    input[type=text], input[type=password] { font: inherit; width: 100%; padding: 12px; border-radius: 12px;
+             border: 0; background: #f5f1e6; color: #102a20; }
+    .show { display: flex; gap: 8px; align-items: center; margin: 8px 0 14px; color: var(--muted); }
+    .note { color: var(--muted); font-size: 0.9rem; margin: 10px 0 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>📶 Tinsel Wi-Fi</h1>
+  <p><a href="/">← Back to the remote</a></p>
+  <p class="status" id="status"></p>
+
+  <section>
+    <h2>Now</h2>
+    <dl>
+      <dt>Network</dt><dd id="ssid">…</dd>
+      <dt>Address</dt><dd id="ip">…</dd>
+      <dt>Or try</dt><dd id="mdns">http://tinsel.local:5000</dd>
+    </dl>
+    <p class="note">On a new network the tree flashes the last number of its address: one white flash,
+      then green blinks for each digit (3 blinks = 3) and a long red flash for 0.</p>
+    <button id="flash">Flash my address on the tree</button>
+  </section>
+
+  <section>
+    <h2>Join another network</h2>
+    <button id="scan">Scan for networks</button>
+    <div class="networks" id="networks"></div>
+    <form id="join">
+      <label for="ssid-input">Network name</label>
+      <input type="text" id="ssid-input" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="32">
+      <label for="password">Password (leave empty for open Wi-Fi)</label>
+      <input type="password" id="password" autocomplete="off" maxlength="63">
+      <label class="show"><input type="checkbox" id="show-password"> Show password</label>
+      <button class="primary" type="submit" id="join-button">Join</button>
+    </form>
+    <p class="note">This page goes quiet when tinsel switches: join your phone to the same network, then
+      open <span id="mdns-note">tinsel.local:5000</span> or the address the tree flashes. If it can't connect,
+      tinsel forgets that network and goes back to your hotspot within about a minute. tinsel only does
+      2.4&nbsp;GHz Wi-Fi.</p>
+  </section>
+</main>
+
+<script>
+  // Talks to the JSON API in web.py: /api/wifi (status, join), /api/wifi/networks, /api/wifi/flash-ip.
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => { $("status").textContent = text; };
+  const port = location.port || "80";
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, options);
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    return body;
+  }
+
+  async function refresh() {
+    try {
+      const s = await api("/api/wifi");
+      $("ssid").textContent = s.ssid || "not on Wi-Fi";
+      $("ip").textContent = s.ip ? `http://${s.ip}:${port}` : "none";
+      $("mdns").textContent = `http://${s.hostname}.local:${port}`;
+      $("mdns-note").textContent = `${s.hostname}.local:${port}`;
+    } catch (e) { say(`Oops: ${e.message}`); }
+  }
+
+  function bars(signal) { return signal > 66 ? "▂▄▆" : signal > 33 ? "▂▄" : "▂"; }
+
+  $("scan").addEventListener("click", async () => {
+    $("scan").disabled = true; $("scan").textContent = "Scanning…";
+    try {
+      const networks = await api("/api/wifi/networks");
+      $("networks").replaceChildren(...networks.map((n) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-pressed", "false");
+        const name = document.createElement("span");
+        name.textContent = `${n.secure ? "🔒" : "🔓"} ${n.ssid}${n.in_use ? " (now)" : ""}`;
+        const strength = document.createElement("span");
+        strength.textContent = bars(n.signal);
+        b.append(name, strength);
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".networks button").forEach((o) => o.setAttribute("aria-pressed", "false"));
+          b.setAttribute("aria-pressed", "true");
+          $("ssid-input").value = n.ssid;
+          $("password").value = "";
+          if (n.secure) $("password").focus();
+        });
+        return b;
+      }));
+      if (!networks.length) say("No networks found. Is it a 2.4 GHz network?");
+    } catch (e) { say(`Oops: ${e.message}`); }
+    $("scan").disabled = false; $("scan").textContent = "Scan again";
+  });
+
+  $("show-password").addEventListener("change", (e) => {
+    $("password").type = e.target.checked ? "text" : "password";
+  });
+
+  $("join").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ssid = $("ssid-input").value, password = $("password").value;
+    if (!confirm(`Switch tinsel to "${ssid}"?\n\nYour phone will lose this page until it joins "${ssid}" too.`)) return;
+    $("join-button").disabled = true;
+    try {
+      const body = await api("/api/wifi", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ssid, password}),
+      });
+      say(body.message);
+    } catch (err) {
+      say(`Oops: ${err.message}`);
+      $("join-button").disabled = false;
+    }
+  });
+
+  $("flash").addEventListener("click", async () => {
+    try {
+      const body = await api("/api/wifi/flash-ip", {method: "POST"});
+      say(`Flashing …${body.ip.split(".").pop()} on the tree`);
+    } catch (e) { say(`Oops: ${e.message}`); }
+  });
+
+  refresh();
+</script>
+</body>
+</html>
