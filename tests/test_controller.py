@@ -63,3 +63,28 @@ def test_off_shows_dark_frames(controller):
     controller.update({"on": False})
     frame = controller.next_frame()
     assert set(frame.colours) == {(0.0, 0.0, 0.0)}
+
+
+def test_announce_plays_its_steps_before_the_pattern_carries_on(controller):
+    red, dark = [(1.0, 0.0, 0.0)] * LAYOUT.pixels, [(0.0, 0.0, 0.0)] * LAYOUT.pixels
+    controller.announce([(red, 0.5), (dark, 0.25)])
+    first, second = controller.next_frame(), controller.next_frame()
+    assert (first.colours, first.interval, first.brightness) == (red, 0.5, 0.1)
+    assert (second.colours, second.interval) == (dark, 0.25)
+    assert controller.next_frame().interval == 0.1  # back to the pattern
+
+
+def test_announce_shows_even_when_the_tree_is_switched_off(controller):
+    red = [(1.0, 0.0, 0.0)] * LAYOUT.pixels
+    controller.update({"on": False})
+    controller.announce([(red, 0.5)])
+    assert controller.next_frame().colours == red
+    assert controller.next_frame().colours == [(0.0, 0.0, 0.0)] * LAYOUT.pixels
+
+
+def test_a_new_announce_replaces_one_still_playing(controller):
+    red, blue = [(1.0, 0.0, 0.0)] * LAYOUT.pixels, [(0.0, 0.0, 1.0)] * LAYOUT.pixels
+    controller.announce([(red, 0.5), (red, 0.5)])
+    controller.announce([(blue, 0.5)])
+    assert controller.next_frame().colours == blue
+    assert controller.next_frame().interval == 0.1

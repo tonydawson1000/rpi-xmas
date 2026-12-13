@@ -4,7 +4,7 @@ import pytest
 
 from rpi_xmas.common.config import Settings
 from rpi_xmas.tinsel import LAYOUT, LEVELS, PIXELS, RGBTree, frame
-from rpi_xmas.tinsel.__main__ import play
+from rpi_xmas.tinsel.__main__ import play, watch_ip
 from rpi_xmas.tinsel.controller import TreeController
 
 
@@ -64,3 +64,20 @@ def test_layout_is_the_mapped_tree():
     assert LAYOUT.heights[3] == 1.0  # LED 3 is the star, alone at the top
     assert sorted(LAYOUT.heights)[-2] == 0.8  # the top row sits one step below it
     assert min(LAYOUT.heights) == 0.0
+
+
+def test_watch_ip_flashes_the_ip_on_start_and_whenever_it_changes():
+    controller = TreeController(LAYOUT, Settings())
+    announced, stop = [], Event()
+    controller.announce = lambda steps: announced.append(steps)
+    ips = ["192.168.1.161", "192.168.1.161", None, "192.168.1.161", "192.168.43.7"]
+
+    def get_ip():
+        if len(ips) == 1:
+            stop.set()
+        return ips.pop(0)
+
+    watch_ip(controller, stop, get_ip=get_ip, every=0)
+    # Flashed at start; not for the same IP again, even after a blip; then for the hotspot's new IP.
+    assert len(announced) == 2
+    assert all(len(colours) == PIXELS for colours, _ in announced[0])
