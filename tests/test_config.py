@@ -16,3 +16,10 @@ def test_reads_env():
 def test_rejects_bad_values(env):
     with pytest.raises(ValueError):
         Settings.from_env(env)
+
+
+def test_flash_ip_defaults_on_and_can_be_switched_off():
+    assert Settings.from_env({}).flash_ip is True
+    for value in ("0", "false", "No", "off"):
+        assert Settings.from_env({"XMAS_FLASH_IP": value}).flash_ip is False
+    assert Settings.from_env({"XMAS_FLASH_IP": "1"}).flash_ip is True

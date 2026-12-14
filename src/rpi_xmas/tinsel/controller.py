@@ -2,14 +2,19 @@
 
 The web remote calls `update()` from its request threads; the light loop calls `next_frame()`
 every frame. A lock keeps the two from tripping over each other (like `lock` in C#).
+
+`announce()` cuts in with a short one-off sequence (such as flashing the IP address); the pattern
+carries on where it was once the sequence has played.
 """
 
+from collections import deque
 from dataclasses import asdict, dataclass, replace
 from threading import Lock
 
 from rpi_xmas.common.config import Settings
 from rpi_xmas.patterns import PATTERNS, Colour, Layout, Pattern, make_pattern
 from rpi_xmas.patterns.base import OFF
+from rpi_xmas.tinsel.announce import Step
 
 MIN_INTERVAL, MAX_INTERVAL = 0.02, 1.0  # seconds between frames: fastest and slowest
 
@@ -42,6 +47,7 @@ class TreeController:
         self._lock = Lock()
         self._state = State(settings.pattern, settings.brightness, settings.interval, on=True)
         self.pattern: Pattern = make_pattern(settings.pattern, layout)
+        self._announcing: deque[Step] = deque()
 
     def state(self) -> State:
         with self._lock:
@@ -57,9 +63,18 @@ class TreeController:
                 self.pattern = make_pattern(self._state.pattern, self.layout)
             return self._state
 
+    def announce(self, steps: list[Step]) -> None:
+        """Show these (colours, seconds) steps next, even if the tree is off. Replaces any
+        sequence still playing."""
+        with self._lock:
+            self._announcing = deque(steps)
+
     def next_frame(self) -> Frame:
         with self._lock:
             state, pattern = self._state, self.pattern
+            if self._announcing:
+                colours, seconds = self._announcing.popleft()
+                return Frame(colours, state.brightness, seconds)
             colours = pattern.next_frame() if state.on else [OFF] * self.layout.pixels
         return Frame(colours, state.brightness, state.interval)
 

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# tinsel-wifi: the only thing the tinsel web remote may run as root (through sudo).
+#
+# `make wifi-setup` copies it to /usr/local/sbin/tinsel-wifi (root-owned, so editing the clone can't
+# change what runs as root) and adds a sudoers rule for just this file. Every input is checked here
+# again, because this is the side of the fence that runs as root.
+#
+#   tinsel-wifi scan             list networks in range (nmcli terse output)
+#   tinsel-wifi add PRIORITY     read a name and password (one per line) on stdin and save the network
+#                                as "xmas-<name>"; the password never appears on a command line we build
+#   tinsel-wifi switch NAME      join saved network xmas-NAME; if that fails, forget it and go back to
+#                                the best saved network in range (the phone hotspot, say)
+#   tinsel-wifi list             saved Wi-Fi networks and their priorities
+set -euo pipefail
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+PREFIX="xmas-"
+DEVICE="wlan0"
+
+die() { echo "tinsel-wifi: $*" >&2; exit 2; }
+
+# 1-32 bytes, no control characters (LC_ALL=C makes ${#} count bytes).
+valid_ssid() { [[ -n $1 && ${#1} -le 32 && $1 != *[[:cntrl:]]* ]]; }
+# Empty (open network) or 8-63 printable ASCII characters (WPA passphrase rules).
+valid_psk() { [[ -z $1 || $1 =~ ^[[:print:]]{8,63}$ ]]; }
+
+case "${1:-}" in
+  scan)
+    # A rescan can be refused if one is already running; then the last scan's results are fine.
+    nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null ||
+      nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan auto
+    ;;
+
+  add)
+    priority="${2:-}"
+    [[ $priority =~ ^-?[0-9]{1,3}$ ]] || die "priority must be a whole number from -999 to 999"
+    IFS= read -r ssid || die "send the network name on the first line of stdin"
+    IFS= read -r psk || psk=""
+    valid_ssid "$ssid" || die "the network name must be 1 to 32 characters, no control characters"
+    valid_psk "$psk" || die "Wi-Fi passwords are 8 to 63 plain characters (or empty for open Wi-Fi)"
+    name="$PREFIX$ssid"
+    nmcli connection delete id "$name" >/dev/null 2>&1 || true  # saving again replaces it
+    args=(connection add type wifi ifname "$DEVICE" con-name "$name" ssid "$ssid"
+      connection.autoconnect yes connection.autoconnect-priority "$priority")
+    if [[ -n $psk ]]; then
+      args+=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$psk")
+    fi
+    nmcli "${args[@]}" >/dev/null
+    echo "saved $name (priority $priority)"
+    ;;
+
+  switch)
+    ssid="${2:-}"
+    valid_ssid "$ssid" || die "give the network name to switch to"
+    name="$PREFIX$ssid"
+    nmcli connection show id "$name" >/dev/null 2>&1 || die "no saved network called $name"
+    sleep 2 # let the web page get its answer before the Wi-Fi drops
+    if nmcli --wait 45 connection up id "$name"; then
+      logger -t tinsel-wifi "joined $ssid"
+      exit 0
+    fi
+    logger -t tinsel-wifi "couldn't join $ssid: forgetting it and going back to a known network"
+    nmcli connection delete id "$name" >/dev/null 2>&1 || true
+    nmcli device connect "$DEVICE" || true # NetworkManager picks the best saved network in range
+    exit 1
+    ;;
+
+  list)
+    nmcli -f NAME,TYPE,AUTOCONNECT,AUTOCONNECT-PRIORITY connection show | awk 'NR == 1 || /wifi/'
+    ;;
+
+  *)
+    die "usage: tinsel-wifi scan | add PRIORITY | switch NAME | list"
+    ;;
+esac
