@@ -3,7 +3,7 @@ from itertools import pairwise
 
 import pytest
 
-from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS, Layout, make_pattern
+from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS, STYLES, Layout, make_pattern
 from rpi_xmas.patterns.base import OFF, blend
 from rpi_xmas.patterns.disco import Disco
 from rpi_xmas.patterns.solid import Solid
@@ -43,6 +43,7 @@ def test_blend():
 def test_make_pattern_by_name():
     assert set(PATTERNS) == {
         "twinkle", "rainbow", "aurora",
+        "twinkle-rainbow", "twinkle-aurora",
         "twinkle-red", "twinkle-green", "twinkle-blue",
         "red", "green", "blue",
         "disco",
@@ -52,8 +53,10 @@ def test_make_pattern_by_name():
         make_pattern("techno", LAYOUT)
 
 
-def test_groups_hold_every_pattern_once_for_the_phone_page():
+def test_groups_and_styles_hold_every_pattern_once_for_the_phone_page():
     names = [name for _, members in GROUPS for name in members]
+    # A styled pattern has one button; its twinkle version is reached with the solid/twinkle switch.
+    names += [styles["twinkle"] for styles in STYLES.values()]
     assert sorted(names) == sorted(PATTERNS)
     assert [title for title, _ in GROUPS] == [
         "Patterns",
@@ -141,6 +144,34 @@ def test_aurora_keeps_to_greens_teals_and_violets():
     for frame in frames(make_pattern("aurora", LAYOUT), 200):
         for red, green, blue in frame:
             assert red <= max(green, blue)  # never mostly red or orange
+
+
+def test_rainbow_and_aurora_come_in_solid_and_twinkle():
+    assert STYLES == {
+        "rainbow": {"solid": "rainbow", "twinkle": "twinkle-rainbow"},
+        "aurora": {"solid": "aurora", "twinkle": "twinkle-aurora"},
+    }
+
+
+@pytest.mark.parametrize("name", list(STYLES))
+def test_solid_style_lights_leds_at_the_same_height_alike_and_never_dark(name):
+    for frame in frames(make_pattern(STYLES[name]["solid"], LAYOUT), 300):
+        assert frame[0] == frame[1]  # same height, same colour: no LED sparkles on its own
+        assert all(max(colour) > 0.1 for colour in frame)
+
+
+@pytest.mark.parametrize("name", list(STYLES))
+def test_twinkle_style_fades_each_led_of_the_solid_style_on_its_own(name):
+    solid = frames(PATTERNS[STYLES[name]["solid"]](LAYOUT, random.Random(1)), 300)
+    twinkling = frames(PATTERNS[STYLES[name]["twinkle"]](LAYOUT, random.Random(1)), 300)
+    levels = set()
+    for full, faded in zip(solid, twinkling, strict=True):
+        for a, b in zip(full, faded, strict=True):
+            level = max(b) / max(a)
+            assert b == pytest.approx([channel * level for channel in a])  # same colour, dimmer
+            levels.add(round(level, 1))
+    assert levels == {n / 10 for n in range(11)}  # all the way from dark to full
+    assert any(frame[0] != frame[1] for frame in twinkling)  # LEDs don't move in step
 
 
 def test_disco_is_bonkers():

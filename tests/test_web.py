@@ -34,6 +34,7 @@ def test_get_state(client):
 def test_get_patterns(client):
     assert client.get("/api/patterns").json == [
         "twinkle", "rainbow", "aurora",
+        "twinkle-rainbow", "twinkle-aurora",
         "twinkle-red", "twinkle-green", "twinkle-blue",
         "red", "green", "blue",
         "disco",
@@ -59,6 +60,12 @@ def test_patch_to_a_solid_colour(client):
     response = client.patch("/api/state", json={"pattern": "green"})
     assert response.status_code == 200
     assert response.json["pattern"] == "green"
+
+
+def test_home_page_has_a_solid_twinkle_switch(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'data-style="solid"' in html and 'data-style="twinkle"' in html
+    assert '"twinkle-rainbow"' in html and '"twinkle-aurora"' in html  # what the switch sends
 
 
 def test_disco_button_carries_a_flashing_lights_warning(client):
