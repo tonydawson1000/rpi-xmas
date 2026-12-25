@@ -18,6 +18,9 @@ from rpi_xmas.tinsel.announce import Step
 
 MIN_INTERVAL, MAX_INTERVAL = 0.02, 1.0  # seconds between frames: fastest and slowest
 
+# Settings a pattern brings with it when it's chosen: disco starts at full speed and brightness.
+ON_START: dict[str, dict] = {"disco": {"brightness": 1.0, "interval": MIN_INTERVAL}}
+
 
 @dataclass(frozen=True)
 class State:
@@ -55,8 +58,10 @@ class TreeController:
 
     def update(self, changes: dict) -> State:
         """Apply changes such as {"pattern": "rainbow", "brightness": 0.2}. All or nothing:
-        any bad value raises ValueError and nothing changes."""
+        any bad value raises ValueError and nothing changes. Choosing a pattern listed in ON_START
+        applies its settings too, unless `changes` sets them itself."""
         changes = validate(changes)
+        changes = ON_START.get(changes.get("pattern"), {}) | changes
         with self._lock:
             self._state = replace(self._state, **changes)
             if "pattern" in changes:

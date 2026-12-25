@@ -17,7 +17,7 @@ HTTP to and from TreeController calls; all the rules live in the controller.
 
 from flask import Flask, jsonify, render_template, request
 
-from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS
+from rpi_xmas.patterns import FLASHING, GROUPS, PATTERNS, STYLES
 from rpi_xmas.tinsel.announce import ip_steps
 from rpi_xmas.tinsel.controller import MAX_INTERVAL, MIN_INTERVAL, TreeController
 from rpi_xmas.tinsel.wifi import Wifi, WifiError
@@ -34,6 +34,7 @@ def create_app(controller: TreeController, wifi: Wifi | None = None) -> Flask:
             "index.html",
             groups=GROUPS,
             flashing=FLASHING,
+            styles=STYLES,
             min_interval=MIN_INTERVAL,
             max_interval=MAX_INTERVAL,
         )

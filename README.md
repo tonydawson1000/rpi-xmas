@@ -29,21 +29,23 @@ Set `XMAS_PATTERN` in tinsel's `.env`, then `systemctl --user restart rpi-xmas-t
 | `twinkle` | Each LED slowly fades to a new festive colour, now and then resting dark |
 | `rainbow` | Bands of rainbow colour rise slowly from the bottom of the tree to the star |
 | `aurora` | Waves of green, teal and violet drift up the tree, like the northern lights |
+| `twinkle-rainbow`, `twinkle-aurora` | The same moving colours, but each LED fades in and out on its own |
 | `twinkle-red`, `twinkle-green`, `twinkle-blue` | The twinkle in shades of one colour only |
 | `red`, `green`, `blue` | Every LED one solid colour, standing still |
 | `disco` ⚠️ | Bonkers: random LEDs jump to random colours at random brightness, every frame |
 
-> ⚠️ **Flashing lights.** `disco` flashes 10+ times a second, which can trigger seizures in people with
-> photosensitive epilepsy. The phone page asks before starting it; take the same care with `XMAS_PATTERN=disco`.
+> ⚠️ **Flashing lights.** `disco` flashes many times a second, which can trigger seizures in people with
+> photosensitive epilepsy. Starting it from the phone also turns speed and brightness up to 100%. The phone page asks before starting it; take the same care with `XMAS_PATTERN=disco`.
 
 `XMAS_INTERVAL` is the time between frames: smaller is faster. To add a pattern, write a `Pattern` subclass in
 `src/rpi_xmas/patterns/` (one `next_frame()` method), add it to `PATTERNS`, and add its name to a section in
-`GROUPS` so it shows on the phone page.
+`GROUPS` so it shows on the phone page. `STYLES` lists the patterns with a solid/twinkle switch.
 
 ## Phone remote (tinsel)
 
 tinsel serves a small web page on port 5000: open `http://tinsel:5000` on a phone on the home Wi-Fi, then use
-the browser's **Add to Home screen**. It picks the pattern and sets brightness, speed and on/off. Changes last
+the browser's **Add to Home screen**. It picks the pattern and sets brightness, speed and on/off. Rainbow and
+Aurora also have a **Solid / Twinkle** switch, which appears once one of them is chosen. Changes last
 until the service restarts, then `.env` applies again. There is no login, so anyone on the same Wi-Fi can use
 it, including the Wi-Fi page.
 

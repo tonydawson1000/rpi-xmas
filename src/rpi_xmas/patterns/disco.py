@@ -1,8 +1,8 @@
 """Disco: fast, flashy, bonkers. Random LEDs jump to random colours at random brightness.
 
-⚠️ FLASHING LIGHTS. It changes every frame (10 times a second by default, up to 50 with the speed
-slider). Flashing faster than 3 times a second can trigger seizures in people with photosensitive
-epilepsy, so the phone page asks before starting it. It is listed in `FLASHING`.
+⚠️ FLASHING LIGHTS. It changes every frame: the remote starts it at full speed (up to 50 times a
+second) and full brightness. Flashing faster than 3 times a second can trigger seizures in people
+with photosensitive epilepsy, so the phone page asks before starting it. It is listed in `FLASHING`.
 """
 
 import colorsys

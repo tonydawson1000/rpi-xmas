@@ -28,6 +28,11 @@
       background: linear-gradient(90deg, #e53935, #fdd835, #43a047, #1e88e5, #8e24aa); }
     .warning { color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; }
     .patterns [aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .style { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px;
+             border-radius: 14px; background: var(--bg); }
+    .style[hidden] { display: none; }
+    .style button { padding: 12px 8px; border-radius: 10px; background: transparent; }
+    .style button[aria-pressed="true"] { background: var(--gold); }
     .power { width: 100%; }
     label { display: flex; justify-content: space-between; margin-bottom: 6px; }
     input[type=range] { width: 100%; height: 32px; accent-color: var(--gold); }
@@ -50,6 +55,13 @@
       <button data-pattern="{{ name }}"{% if name in flashing %} data-flashing="true"{% endif %} class="colour-{{ colour }}" aria-pressed="false">{% if name in flashing %}⚠️ {% endif %}{{ colour }}</button>
       {% endfor %}
     </div>
+    {% if names | select("in", styles) | list %}
+    <!-- Only shown while a pattern that has both styles is chosen. -->
+    <div class="style" id="style" role="group" aria-label="Style" hidden>
+      <button data-style="solid" aria-pressed="true">Solid</button>
+      <button data-style="twinkle" aria-pressed="false">Twinkle</button>
+    </div>
+    {% endif %}
     {% if names | select("in", flashing) | list %}
     <p class="warning">Use with caution: fast flashing lights. Not suitable for anyone with photosensitive
       epilepsy or who is sensitive to flashing lights.</p>
@@ -75,15 +87,25 @@
 <script>
   // Talks to the JSON API in web.py: GET /api/state to read, PATCH /api/state to change.
   const MIN_INTERVAL = {{ min_interval }}, MAX_INTERVAL = {{ max_interval }};
+  // {"rainbow": {"solid": "rainbow", "twinkle": "twinkle-rainbow"}, ...}
+  const STYLES = {{ styles | tojson }};
   const $ = (id) => document.getElementById(id);
 
   // Speed slider 1-100 <-> seconds between frames (left = slow, right = fast).
   const speedToInterval = (s) => MAX_INTERVAL - (s - 1) / 99 * (MAX_INTERVAL - MIN_INTERVAL);
   const intervalToSpeed = (i) => Math.round(1 + (MAX_INTERVAL - i) / (MAX_INTERVAL - MIN_INTERVAL) * 99);
 
+  let style = "solid";  // the switch's position, kept when moving between rainbow and aurora
+  let styled = null;    // the button name in STYLES that's playing, or null
+
   function show(state) {
+    styled = Object.keys(STYLES).find((name) => Object.values(STYLES[name]).includes(state.pattern)) ?? null;
+    if (styled) style = Object.keys(STYLES[styled]).find((s) => STYLES[styled][s] === state.pattern);
+    $("style").hidden = !styled;
+    document.querySelectorAll("[data-style]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.style === style)));
     document.querySelectorAll("[data-pattern]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.pattern === state.pattern)));
+      b.setAttribute("aria-pressed", String(b.dataset.pattern === (styled ?? state.pattern))));
     $("brightness").value = Math.max(1, Math.round(state.brightness * 31));
     $("brightness-value").textContent = `${$("brightness").value} / 31`;
     $("speed").value = intervalToSpeed(state.interval);
@@ -101,14 +123,17 @@
     if (response.ok) show(body); else $("status").textContent = `Oops: ${body.error}`;
   }
 
-  const WARNING = "⚠️ Flashing lights!\n\nDisco flashes fast, random colours. It can trigger seizures in " +
+  const WARNING = "⚠️ Flashing lights!\n\nDisco flashes fast, random colours at full speed and brightness. It can trigger seizures in " +
     "people with photosensitive epilepsy. Don't use it if anyone nearby is sensitive to flashing lights.\n\nStart the disco?";
 
   document.querySelectorAll("[data-pattern]").forEach((b) =>
     b.addEventListener("click", () => {
       if (b.dataset.flashing && !confirm(WARNING)) return;  // ask before anything that flashes
-      send({pattern: b.dataset.pattern, on: true});
+      const name = b.dataset.pattern;
+      send({pattern: STYLES[name]?.[style] ?? name, on: true});
     }));
+  document.querySelectorAll("[data-style]").forEach((b) =>
+    b.addEventListener("click", () => send({pattern: STYLES[styled][b.dataset.style], on: true})));
   $("brightness").addEventListener("change", (e) => send({brightness: Number(e.target.value) / 31}));
   $("speed").addEventListener("change", (e) => send({interval: Number(speedToInterval(e.target.value).toFixed(3))}));
   $("power").addEventListener("click", () => send({on: $("power").getAttribute("aria-pressed") !== "true"}));

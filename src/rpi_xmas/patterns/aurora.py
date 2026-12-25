@@ -2,7 +2,7 @@
 
 import math
 
-from rpi_xmas.patterns.base import Colour, Layout, Pattern, blend
+from rpi_xmas.patterns.base import Colour, Pattern, blend
 
 GREEN: Colour = (0.0, 1.0, 0.35)
 TEAL: Colour = (0.0, 0.6, 0.8)
@@ -15,19 +15,15 @@ def wave(x: float) -> float:
 
 
 class Aurora(Pattern):
-    def __init__(self, layout: Layout, rng=None):
-        super().__init__(layout, rng)
-        self.frame = 0
-        # Each LED gets a random offset, so the curtain shimmers instead of moving as one block.
-        self.offset = [self.rng.uniform(0, 2 * math.pi) for _ in range(layout.pixels)]
+    frame = 0
 
     def next_frame(self) -> list[Colour]:
         self.frame += 1
         t = self.frame / 10  # seconds at the default 0.1 s interval
         colours = []
-        for height, offset in zip(self.layout.heights, self.offset, strict=True):
+        for height in self.layout.heights:
             hue = wave(height * 3 - t * 0.4)  # 0 = green, 1 = violet, drifting upwards
             colour = blend(GREEN, TEAL, hue * 2) if hue < 0.5 else blend(TEAL, VIOLET, hue * 2 - 1)
-            glow = 0.25 + 0.75 * wave(t * 0.7 + offset) * wave(height * 2 - t * 0.3)
+            glow = 0.4 + 0.6 * wave(height * 2 - t * 0.3)  # a gentle swell, never dark
             colours.append((colour[0] * glow, colour[1] * glow, colour[2] * glow))
         return colours
