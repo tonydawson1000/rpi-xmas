@@ -35,7 +35,8 @@ Set `XMAS_PATTERN` in tinsel's `.env`, then `systemctl --user restart rpi-xmas-t
 | `disco` ⚠️ | Bonkers: random LEDs jump to random colours at random brightness, every frame |
 
 > ⚠️ **Flashing lights.** `disco` flashes many times a second, which can trigger seizures in people with
-> photosensitive epilepsy. Starting it from the phone also turns speed and brightness up to 100%. The phone page asks before starting it; take the same care with `XMAS_PATTERN=disco`.
+> photosensitive epilepsy. Starting it from the phone also turns speed and brightness up to 100%, until
+> you choose another pattern. The phone page asks before starting it; take the same care with `XMAS_PATTERN=disco`.
 
 `XMAS_INTERVAL` is the time between frames: smaller is faster. To add a pattern, write a `Pattern` subclass in
 `src/rpi_xmas/patterns/` (one `next_frame()` method), add it to `PATTERNS`, and add its name to a section in

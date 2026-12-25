@@ -19,6 +19,7 @@ from rpi_xmas.tinsel.announce import Step
 MIN_INTERVAL, MAX_INTERVAL = 0.02, 1.0  # seconds between frames: fastest and slowest
 
 # Settings a pattern brings with it when it's chosen: disco starts at full speed and brightness.
+# The levels from before come back when you move on to another pattern.
 ON_START: dict[str, dict] = {"disco": {"brightness": 1.0, "interval": MIN_INTERVAL}}
 
 
@@ -51,6 +52,7 @@ class TreeController:
         self._state = State(settings.pattern, settings.brightness, settings.interval, on=True)
         self.pattern: Pattern = make_pattern(settings.pattern, layout)
         self._announcing: deque[Step] = deque()
+        self._before: dict = {}  # the levels to put back after a pattern in ON_START
 
     def state(self) -> State:
         with self._lock:
@@ -59,14 +61,25 @@ class TreeController:
     def update(self, changes: dict) -> State:
         """Apply changes such as {"pattern": "rainbow", "brightness": 0.2}. All or nothing:
         any bad value raises ValueError and nothing changes. Choosing a pattern listed in ON_START
-        applies its settings too, unless `changes` sets them itself."""
+        applies its settings too, and leaving it puts the old ones back, unless `changes` sets
+        them itself."""
         changes = validate(changes)
-        changes = ON_START.get(changes.get("pattern"), {}) | changes
         with self._lock:
+            if "pattern" in changes:
+                changes = self._levels_for(changes["pattern"]) | changes
             self._state = replace(self._state, **changes)
             if "pattern" in changes:
                 self.pattern = make_pattern(self._state.pattern, self.layout)
             return self._state
+
+    def _levels_for(self, pattern: str) -> dict:
+        """The speed and brightness that come with `pattern`. Call with the lock held."""
+        if pattern not in ON_START:
+            levels, self._before = self._before, {}
+            return levels
+        if not self._before:  # already set if this pattern is chosen twice: keep the originals
+            self._before = {name: getattr(self._state, name) for name in ON_START[pattern]}
+        return ON_START[pattern]
 
     def announce(self, steps: list[Step]) -> None:
         """Show these (colours, seconds) steps next, even if the tree is off. Replaces any
