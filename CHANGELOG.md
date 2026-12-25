@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(tinsel):** add a solid/twinkle switch and full-power disco
 - **feat(tinsel)!:** add a wi-fi page so tinsel can join any network
 - **feat(tinsel):** add a bonkers disco pattern with a flashing lights warning
 - **fix(tinsel):** use the led heights mapped on the real tree
